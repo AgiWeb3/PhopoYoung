@@ -215,7 +215,12 @@ const App: React.FC = () => {
       }
       return nextMembers;
     });
-  }, [user]);
+
+    // Sync avatar to User profile if the updated member is linked to "Me"
+    if (meId === updated.id && updated.photo) {
+       setUser(prev => prev ? { ...prev, avatar: updated.photo } : null);
+    }
+  }, [user, meId]);
 
   const handleDeleteMember = useCallback((id: string) => {
     if (!user) return;
@@ -401,7 +406,6 @@ const App: React.FC = () => {
              )}
           </div>
 
-          <button onClick={handleResetView} className={`p-2 sm:px-5 sm:py-2.5 rounded-2xl text-[11px] font-bold border transition-all ${currentTheme === 'minimalist' ? 'bg-gray-100 border-gray-200 text-gray-600' : 'bg-white/5 border-white/10'}`} title={t.resetView}><i className="fas fa-crosshairs text-blue-400"></i><span className="hidden sm:inline ml-2">{t.resetView}</span></button>
           <button onClick={handleShare} className={`p-2 sm:px-5 sm:py-2.5 rounded-2xl text-[11px] font-bold border transition-all ${currentTheme === 'minimalist' ? 'bg-gray-100 border-gray-200 text-gray-600' : 'bg-white/5 border-white/10'}`}><i className="fas fa-globe-asia text-indigo-400"></i><span className="hidden sm:inline ml-2">{t.share}</span></button>
 
           <div className="flex items-center gap-2 sm:gap-3 bg-white/5 border border-white/10 p-1 rounded-2xl">

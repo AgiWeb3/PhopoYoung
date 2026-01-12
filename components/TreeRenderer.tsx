@@ -80,49 +80,52 @@ const TreeRenderer = forwardRef<TreeRendererRef, TreeRendererProps>(({
     }
   }, [members]);
 
-  useImperativeHandle(ref, () => ({
-    resetView: () => {
-      if (!containerRef.current || !zoomBehaviorRef.current) return;
+  // Internal reset logic
+  const triggerReset = useCallback(() => {
+    if (!containerRef.current || !zoomBehaviorRef.current) return;
       
-      const targetRx = 55;
-      const targetRz = 15;
-      setRotation({ rx: targetRx, rz: targetRz });
-      
-      const width = containerRef.current.clientWidth;
-      const height = containerRef.current.clientHeight;
-      const scale = 1.2;
-      
-      const rxRad = targetRx * Math.PI / 180;
-      const rzRad = targetRz * Math.PI / 180;
+    const targetRx = 55;
+    const targetRz = 15;
+    setRotation({ rx: targetRx, rz: targetRz });
+    
+    const width = containerRef.current.clientWidth;
+    const height = containerRef.current.clientHeight;
+    const scale = 1.2;
+    
+    const rxRad = targetRx * Math.PI / 180;
+    const rzRad = targetRz * Math.PI / 180;
 
-      let targetX = 0;
-      let targetY = 0;
-      
-      const meNode = meId ? nodes.find(n => n.id === meId) : null;
-      if (meNode) {
-        targetX = meNode.x;
-        targetY = meNode.y;
-      } else if (nodes.length > 0) {
-        targetX = nodes[0].x;
-        targetY = nodes[0].y;
-      }
-
-      const projectedX = (targetX * Math.cos(rzRad) - targetY * Math.sin(rzRad)) * scale;
-      const projectedY = (targetX * Math.sin(rzRad) + targetY * Math.cos(rzRad)) * Math.cos(rxRad) * scale;
-
-      const tx = width / 2 - projectedX;
-      const ty = height / 2 - projectedY;
-
-      const initialTransform = d3.zoomIdentity
-        .translate(tx, ty)
-        .scale(scale);
-        
-      d3.select(containerRef.current)
-        .transition()
-        .duration(1000)
-        .ease(d3.easeCubicInOut)
-        .call(zoomBehaviorRef.current.transform, initialTransform);
+    let targetX = 0;
+    let targetY = 0;
+    
+    const meNode = meId ? nodes.find(n => n.id === meId) : null;
+    if (meNode) {
+      targetX = meNode.x;
+      targetY = meNode.y;
+    } else if (nodes.length > 0) {
+      targetX = nodes[0].x;
+      targetY = nodes[0].y;
     }
+
+    const projectedX = (targetX * Math.cos(rzRad) - targetY * Math.sin(rzRad)) * scale;
+    const projectedY = (targetX * Math.sin(rzRad) + targetY * Math.cos(rzRad)) * Math.cos(rxRad) * scale;
+
+    const tx = width / 2 - projectedX;
+    const ty = height / 2 - projectedY;
+
+    const initialTransform = d3.zoomIdentity
+      .translate(tx, ty)
+      .scale(scale);
+      
+    d3.select(containerRef.current)
+      .transition()
+      .duration(1000)
+      .ease(d3.easeCubicInOut)
+      .call(zoomBehaviorRef.current.transform, initialTransform);
+  }, [meId, nodes]);
+
+  useImperativeHandle(ref, () => ({
+    resetView: triggerReset
   }));
 
   useEffect(() => {
@@ -251,6 +254,17 @@ const TreeRenderer = forwardRef<TreeRendererRef, TreeRendererProps>(({
 
       {/* VIEW CONTROLS - TOP LEFT - RE-DESIGNED */}
       <div className="absolute top-28 left-6 sm:left-8 flex flex-col gap-3 z-30 animate-in fade-in slide-in-from-left-4 duration-500 w-40">
+        
+        {/* RESET VIEW BUTTON (New Position) */}
+        <button 
+            onClick={triggerReset} 
+            className="bg-slate-900/60 backdrop-blur-md border border-white/10 p-1.5 rounded-2xl flex items-center justify-center gap-2 shadow-2xl w-full group hover:border-white/20 transition-all h-10 text-white/40 hover:text-white hover:bg-white/5"
+            title={t.resetView}
+        >
+            <i className="fas fa-crosshairs text-blue-400 group-hover:animate-spin-once"></i>
+            <span className="text-[9px] font-black uppercase tracking-wider">{t.resetView}</span>
+        </button>
+
         {/* MODE TOGGLE */}
         <div className="bg-slate-900/60 backdrop-blur-md border border-white/10 p-1.5 rounded-2xl flex flex-row gap-1 shadow-2xl w-full group hover:border-white/20 transition-all">
           <button 
